@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bó hoa tulip bằng chữ</title>
+<meta name="claude:search" content="Hoạt ảnh bó hoa tulip vẽ bằng ký tự ASCII: mưa rơi, cành mọc, hoa nở, cánh hoa bay, bên dưới là mã đang chạy. Chạm vào hoa để xem lại, bấm nút để bật nhạc.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{background:#000}
+body{margin:0;background:#000;color:#8a8f9c;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:420px;margin:auto;padding:0 10px}
+canvas{display:block;width:100%;cursor:pointer}
+#stat{white-space:pre;margin:6px 0}
+#bar{display:flex;justify-content:space-between;border-top:1px solid #222733;padding:4px 0;color:#c5c9d3}
+#bar span:last-child{color:#f092a6}
+#code{height:130px;overflow:hidden;white-space:pre;margin:0}
+</style>
+</head>
+<body>
+<main>
+<canvas id="c" width="800" height="960" role="img" aria-label="Bó hoa tulip nở dần, chạm để xem lại"></canvas>
+<div id="stat"></div>
+<div id="bar"><span>tulips.js</span><button id="music" style="font:inherit;color:#f092a6;background:none;border:1px solid #f092a6;border-radius:4px;padding:4px 10px;cursor:pointer">♪ Bật nhạc</button></div>
+<pre id="code"></pre>
+</main>
+<script id="app">
+// fifteen tulips grown from a few letters
+const view = document.getElementById('c').getContext('2d');
+const low = document.createElement('canvas');
+low.width = 100; low.height = 120;
+const g = low.getContext('2d', { willReadFrequently: true });
+const WORDS = 'tulipleafstempaperbowwax';
+const HUES = ['#e8707c', '#f2a0b8', '#b48ad8', '#efd36a', '#f4ead8'];
+// [x, y, colour] of each head, back row first
+const HEADS = [
+  [72,48,1],[100,40,4],[128,50,0],
+  [52,68,3],[84,62,2],[114,62,3],[148,70,1],
+  [42,92,2],[68,86,0],[98,84,1],[128,86,2],[156,94,3],
+  [64,110,4],[100,108,0],[136,110,2]
+];
+const DAISIES = [[50,115],[82,126],[120,128],[152,114],[34,78],[166,76],[112,42]];
+const clamp = v => Math.max(0, Math.min(1, v));
+const ease = v => 1 - Math.pow(1 - clamp(v), 3);
+let start = performance.now();
+document.getElementById('c').onclick = () => start = performance.now();
+
+function shape(color, points) {
+  g.fillStyle = color;
+  g.beginPath();
+  points.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.fill();
+}
+function oval(color, x, y, rx, ry, a = 0) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), a, 0, 7);
+  g.fill();
+}
+function tulip(x, y, color, s) {
+  oval(color, x - 6*s, y, 7*s, 13*s, -.25);
+  oval(color, x + 6*s, y, 7*s, 13*s, .25);
+  g.strokeStyle = '#0006'; g.lineWidth = 1.2;
+  oval(color, x, y + s, 8*s, 13*s);
+  g.stroke();
+  oval('#fff4', x - 2*s, y - 3*s, 2*s, 6*s);
+}
+function scene(t) {
+  g.setTransform(1,0,0,1,0,0);
+  g.clearRect(0, 0, 100, 120);
+  g.setTransform(.5,0,0,.5,0,0);
+  // back of the wrapping paper
+  const wrap = ease((t - 3) / 1.5);
+  g.globalAlpha = wrap;
+  shape('#8d929c', [[22,60],[60,48],[100,70],[150,40],[184,66],[112,190],[88,190]]);
+  g.globalAlpha = 1;
+  // stems grow from the knot
+  const up = ease((t - 1) / 2.5);
+  HEADS.forEach(([x, y], i) => {
+    g.strokeStyle = i % 2 ? '#4f7d45' : '#6d9c55';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(96 + i % 5 * 2, 215);
+    g.lineTo(96 + (x - 96) * up, 215 + (y + 8 - 215) * up);
+    g.stroke();
+  });
+  // front folds
+  g.globalAlpha = wrap;
+  shape('#b9bec8', [[30,88],[104,150],[98,188],[86,186]]);
+  shape('#d5d8de', [[172,86],[96,150],[102,188],[116,184]]);
+  g.globalAlpha = 1;
+  HEADS.forEach(([x, y, c], i) => {
+    const s = ease((t - 3.5 - i * .18) / 1.2);
+    if (s > 0) tulip(x, y, HUES[c], s);
+  });
+  DAISIES.forEach(([x, y], i) => {
+    const s = ease((t - 5.5 - i * .15) / 1);
+    for (let k = 0; k < 5; k++)
+      oval('#f6f3ee', x + Math.cos(k*1.26)*4*s, y + Math.sin(k*1.26)*4*s, 3*s, 3*s);
+    oval('#e6b83c', x, y, 2*s, 2*s);
+  });
+  // ribbon
+  const b = ease((t - 6) / 1);
+  oval('#d9819a', 100 - 14*b, 182, 14*b, 7*b, .35);
+  oval('#d9819a', 100 + 14*b, 182, 14*b, 7*b, -.35);
+  shape('#c06a84', [[97,182],[82,182 + 34*b],[92,182 + 30*b]]);
+  shape('#c06a84', [[103,182],[118,182 + 34*b],[108,182 + 30*b]]);
+  oval('#eba0b4', 100, 182, 6*b, 6*b);
+}
+
+const code = document.getElementById('code');
+const lines = document.getElementById('app').textContent.trim().split('\n');
+let last = -1;
+function frame(now) {
+  const t = (now - start) / 1000;
+  scene(t);
+  const px = g.getImageData(0, 0, 100, 120).data;
+  view.clearRect(0, 0, 800, 960);
+  view.font = 'bold 10px monospace';
+  let letters = 0;
+  for (let i = 0; i < 12000; i++) {
+    if (px[i*4+3] < 100) continue;
+    const x = i % 100 * 8, y = (i / 100 | 0) * 8;
+    const rgb = `${px[i*4]},${px[i*4+1]},${px[i*4+2]}`;
+    view.fillStyle = `rgba(${rgb},.55)`;
+    view.fillRect(x, y, 8, 8);
+    view.fillStyle = `rgb(${rgb})`;
+    view.fillText(WORDS[(i*7) % WORDS.length], x + 1, y + 8);
+    letters++;
+  }
+  // rain while growing
+  const rain = clamp((6 - t) / 2);
+  view.fillStyle = `rgba(150,170,210,${rain * .6})`;
+  for (let i = 0; i < 60; i++)
+    view.fillRect(i * 137 % 800, (i * 211 + t * 600) % 960, 2, 18);
+  // petals once in bloom
+  const falling = t > 7 ? 14 : 0;
+  view.fillStyle = '#e58da5';
+  for (let i = 0; i < falling; i++) {
+    const age = t - 7 - i * .4;
+    if (age < 0) continue;
+    const y = (i * 173 + age * 70) % 960;
+    const x = i * 263 % 760 + Math.sin(age * 2 + i) * 30;
+    view.fillRect(x, y, 9, 5);
+    view.fillRect(x + 3, y + 5, 5, 4);
+  }
+  const n = HEADS.filter((h, i) => t > 4.2 + i * .18).length;
+  document.getElementById('stat').textContent =
+    `${n === 15 ? 'in bloom' : t < 2 ? 'raining' : 'growing'}   tulips ${n}/15   petals ${n*6}\nletters ${letters.toLocaleString('en')}`;
+  const row = Math.floor(t * 3) % lines.length;
+  if (row !== last) {
+    last = row;
+    code.textContent = Array.from({ length: 8 }, (_, k) => lines[(row + k) % lines.length]).join('\n');
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// a small music box, synthesised in the browser
+const NOTES = [72,76,79,83,81,79,76,74, 69,72,76,79,77,76,72,71];
+let audio, timer, step = 0;
+function tone(midi, length, volume) {
+  const o = audio.createOscillator(), v = audio.createGain(), now = audio.currentTime;
+  o.type = 'sine';
+  o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+  v.gain.setValueAtTime(volume, now);
+  v.gain.exponentialRampToValueAtTime(.001, now + length);
+  o.connect(v).connect(audio.destination);
+  o.start(now);
+  o.stop(now + length);
+}
+document.getElementById('music').onclick = e => {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+    e.target.textContent = '♪ Bật nhạc';
+    return;
+  }
+  audio = audio || new AudioContext();
+  audio.resume();
+  timer = setInterval(() => {
+    tone(NOTES[step % 16], 1.4, .12);
+    if (step % 4 === 0) tone([48,45,41,43][(step / 4) % 4], 2.2, .1);
+    step++;
+  }, 420);
+  e.target.textContent = '♪ Tắt nhạc';
+};
+</script>
+</body>
+</html>
